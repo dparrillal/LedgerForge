@@ -1,96 +1,84 @@
 ﻿using System;
+using System.IO;
+using LedgerForge.Data;
 using LedgerForge.Models;
-using LedgerForge.Services;
 
-Console.WriteLine("LEDGERFORGE TRANSACTION SYSTEM");
-Console.WriteLine("==============================");
+Console.WriteLine("LEDGERFORGE PERSISTENT TRANSACTION SYSTEM");
+Console.WriteLine("=========================================");
 
-Account businessAccount = new Account(
-    "Business Checking",
-    AccountType.Checking
+string databasePath = Path.Combine(
+    Environment.CurrentDirectory,
+    "ledgerforge.db"
 );
 
-TransactionService transactionService = new TransactionService();
+DatabaseManager database = new DatabaseManager(databasePath);
+
+database.InitializeDatabase();
+
+List<Account> accounts = database.GetAllAccounts();
+
+Account account;
+
+if (accounts.Count == 0)
+{
+    account = new Account(
+        "Business Checking",
+        AccountType.Checking
+    );
+
+    database.SaveAccount(account);
+
+    Console.WriteLine("New account created.");
+}
+else
+{
+    account = accounts[0];
+
+    Console.WriteLine("Existing account loaded.");
+}
+
+Console.WriteLine($"\nAccount: {account.Name}");
+Console.WriteLine($"Starting Balance: {account.Balance:C}");
 
 Console.WriteLine("\nProcessing transactions...");
 
-transactionService.ProcessTransaction(
-    businessAccount,
+database.ProcessAndSaveTransaction(
+    account.Id,
     TransactionType.Deposit,
     TransactionCategory.Income,
     10000m,
     "Client payment"
 );
 
-transactionService.ProcessTransaction(
-    businessAccount,
+database.ProcessAndSaveTransaction(
+    account.Id,
     TransactionType.Withdrawal,
     TransactionCategory.Rent,
     1500m,
     "Office rent"
 );
 
-transactionService.ProcessTransaction(
-    businessAccount,
+database.ProcessAndSaveTransaction(
+    account.Id,
     TransactionType.Withdrawal,
     TransactionCategory.Payroll,
     2500m,
     "Employee payroll"
 );
 
-transactionService.ProcessTransaction(
-    businessAccount,
-    TransactionType.Withdrawal,
-    TransactionCategory.Utilities,
-    450m,
-    "Monthly utilities"
-);
-
-Console.WriteLine("\nTRANSACTION HISTORY");
-Console.WriteLine("------------------------------");
+Console.WriteLine("\nSaved transaction history:");
 
 foreach (Transaction transaction in
-         transactionService.GetTransactions(businessAccount.Id))
+         database.GetTransactions(account.Id))
 {
     Console.WriteLine(transaction.GetSummary());
 }
 
-Console.WriteLine("\nFINANCIAL SUMMARY");
-Console.WriteLine("------------------------------");
+Account? updatedAccount = database.GetAccount(account.Id);
 
-Console.WriteLine(
-    $"Account: {businessAccount.Name}"
-);
-
-Console.WriteLine(
-    $"Total Deposits: {transactionService.GetTotalDeposits(businessAccount.Id):C}"
-);
-
-Console.WriteLine(
-    $"Total Withdrawals: {transactionService.GetTotalWithdrawals(businessAccount.Id):C}"
-);
-
-Console.WriteLine(
-    $"Current Balance: {businessAccount.Balance:C}"
-);
-
-Console.WriteLine("\nTesting invalid withdrawal...");
-
-try
+if (updatedAccount != null)
 {
-    transactionService.ProcessTransaction(
-        businessAccount,
-        TransactionType.Withdrawal,
-        TransactionCategory.Equipment,
-        20000m,
-        "Equipment purchase"
+    Console.WriteLine(
+        $"\nUpdated Balance: {updatedAccount.Balance:C}"
     );
 }
-catch (InvalidOperationException ex)
-{
-    Console.WriteLine($"Transaction rejected: {ex.Message}");
-}
-
-Console.WriteLine(
-    $"\nFinal Balance: {businessAccount.Balance:C}"
-);

@@ -38,7 +38,36 @@ public class Account
 
         CreatedAt = DateTime.UtcNow;
     }
+    public static Account Restore(
+        Guid id,
+        string name,
+        AccountType type,
+        decimal balance,
+        DateTime createdAt)
+    {
+        if (id == Guid.Empty)
+            throw new ArgumentException("Invalid account ID.");
 
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("Invalid account name.");
+
+        if (!Enum.IsDefined(type))
+            throw new ArgumentException("Invalid account type.");
+
+        if (balance < 0 || decimal.Round(balance, 2) != balance)
+            throw new ArgumentException("Invalid account balance.");
+
+        if (createdAt == default)
+            throw new ArgumentException("Invalid creation date.");
+
+        Account account = new Account(name, type);
+
+        account.Id = id;
+        account.Balance = balance;
+        account.CreatedAt = createdAt;
+
+        return account;
+    }
 
     // DEPOSIT METHOD
 

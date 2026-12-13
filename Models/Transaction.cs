@@ -4,7 +4,9 @@ namespace LedgerForge.Models;
 
 public class Transaction
 {
-    public Guid Id { get; }
+    // PROPERTIES
+
+    public Guid Id { get; private set; }
 
     public Guid AccountId { get; }
 
@@ -16,9 +18,12 @@ public class Transaction
 
     public string Description { get; }
 
-    public DateTime CreatedAt { get; }
+    public DateTime CreatedAt { get; private set; }
 
-        public Transaction(
+
+    // CONSTRUCTOR
+
+    public Transaction(
         Guid accountId,
         TransactionType type,
         TransactionCategory category,
@@ -81,6 +86,51 @@ public class Transaction
 
         CreatedAt = DateTime.UtcNow;
     }
+
+
+    // RESTORE TRANSACTION FROM DATABASE
+
+    public static Transaction Restore(
+        Guid id,
+        Guid accountId,
+        TransactionType type,
+        TransactionCategory category,
+        decimal amount,
+        string description,
+        DateTime createdAt)
+    {
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Invalid transaction ID."
+            );
+        }
+
+        if (createdAt == default)
+        {
+            throw new ArgumentException(
+                "Invalid transaction date."
+            );
+        }
+
+        Transaction transaction = new Transaction(
+            accountId,
+            type,
+            category,
+            amount,
+            description
+        );
+
+        transaction.Id = id;
+
+        transaction.CreatedAt = createdAt;
+
+        return transaction;
+    }
+
+
+    // TRANSACTION SUMMARY
+
     public string GetSummary()
     {
         string symbol = Type == TransactionType.Deposit

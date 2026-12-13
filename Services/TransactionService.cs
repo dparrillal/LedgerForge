@@ -7,18 +7,21 @@ namespace LedgerForge.Services;
 
 public class TransactionService
 {
+    // TRANSACTION STORAGE
+
     private readonly List<Transaction> _transactions = new();
-        public Transaction ProcessTransaction(
+
+
+    // PROCESS TRANSACTIONS
+
+    public Transaction ProcessTransaction(
         Account account,
         TransactionType type,
         TransactionCategory category,
         decimal amount,
         string description)
     {
-        if (account == null)
-        {
-            throw new ArgumentNullException(nameof(account));
-        }
+        ArgumentNullException.ThrowIfNull(account);
 
         Transaction transaction = new Transaction(
             account.Id,
@@ -47,7 +50,11 @@ public class TransactionService
 
         return transaction;
     }
-        public IReadOnlyList<Transaction> GetTransactions(
+
+
+    // GET TRANSACTION HISTORY
+
+    public IReadOnlyList<Transaction> GetTransactions(
         Guid accountId)
     {
         return _transactions
@@ -56,7 +63,11 @@ public class TransactionService
             .ToList()
             .AsReadOnly();
     }
-        public decimal GetTotalDeposits(Guid accountId)
+
+
+    // CALCULATE TOTAL DEPOSITS
+
+    public decimal GetTotalDeposits(Guid accountId)
     {
         return _transactions
             .Where(t =>
@@ -64,6 +75,9 @@ public class TransactionService
                 t.Type == TransactionType.Deposit)
             .Sum(t => t.Amount);
     }
+
+
+    // CALCULATE TOTAL WITHDRAWALS
 
     public decimal GetTotalWithdrawals(Guid accountId)
     {
