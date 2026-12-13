@@ -1,21 +1,25 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LedgerForge.ViewModels"
+        xmlns:models="using:LedgerForge.Models"
         x:Class="LedgerForge.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
         Title="LedgerForge"
-        Width="1000"
-        Height="700"
-        MinWidth="700"
-        MinHeight="500"
+        Width="1100"
+        Height="750"
+        MinWidth="800"
+        MinHeight="550"
         Background="#F3F4F6">
 
     <Grid ColumnDefinitions="220,*">
 
         <!-- SIDEBAR -->
+
         <Border Grid.Column="0"
                 Background="#111827"
                 Padding="20">
 
-            <StackPanel Spacing="20">
+            <StackPanel Spacing="25">
 
                 <TextBlock Text="LEDGERFORGE"
                            Foreground="White"
@@ -24,7 +28,8 @@
 
                 <TextBlock Text="Dashboard"
                            Foreground="#93C5FD"
-                           FontSize="16"/>
+                           FontSize="16"
+                           FontWeight="SemiBold"/>
 
                 <TextBlock Text="Accounts"
                            Foreground="White"
@@ -46,13 +51,16 @@
 
         </Border>
 
+
         <!-- MAIN DASHBOARD -->
+
         <ScrollViewer Grid.Column="1">
 
             <StackPanel Margin="30"
                         Spacing="25">
 
                 <!-- DASHBOARD HEADER -->
+
                 <TextBlock Text="Financial Dashboard"
                            FontSize="30"
                            FontWeight="Bold"
@@ -62,11 +70,31 @@
                            FontSize="15"
                            Foreground="#6B7280"/>
 
-                <!-- FINANCIAL SUMMARY -->
+
+                <!-- REFRESH BUTTON -->
+
+                <Button Content="Refresh Accounts"
+                        Command="{Binding LoadAccountsCommand}"
+                        Width="160"
+                        HorizontalAlignment="Left"
+                        Background="#2563EB"
+                        Foreground="White"/>
+
+
+                <!-- STATUS MESSAGE -->
+
+                <TextBlock Text="{Binding StatusMessage}"
+                           FontSize="13"
+                           Foreground="#6B7280"/>
+
+
+                <!-- FINANCIAL SUMMARY CARDS -->
+
                 <Grid ColumnDefinitions="*,*,*"
                       ColumnSpacing="15">
 
                     <!-- TOTAL BALANCE -->
+
                     <Border Grid.Column="0"
                             Background="White"
                             Padding="20"
@@ -77,7 +105,7 @@
                             <TextBlock Text="Total Balance"
                                        Foreground="#6B7280"/>
 
-                            <TextBlock Text="$12,450.00"
+                            <TextBlock Text="{Binding TotalBalance, StringFormat='{}{0:C}'}"
                                        FontSize="24"
                                        FontWeight="Bold"
                                        Foreground="#111827"/>
@@ -86,7 +114,9 @@
 
                     </Border>
 
+
                     <!-- MONTHLY INCOME -->
+
                     <Border Grid.Column="1"
                             Background="White"
                             Padding="20"
@@ -106,7 +136,9 @@
 
                     </Border>
 
+
                     <!-- MONTHLY EXPENSES -->
+
                     <Border Grid.Column="2"
                             Background="White"
                             Padding="20"
@@ -128,7 +160,69 @@
 
                 </Grid>
 
-                <!-- RECENT TRANSACTIONS -->
+
+                <!-- FINANCIAL ACCOUNTS SECTION -->
+
+                <Border Background="White"
+                        Padding="25"
+                        CornerRadius="10">
+
+                    <StackPanel Spacing="15">
+
+                        <TextBlock Text="Financial Accounts"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#111827"/>
+
+                        <TextBlock Text="Your saved financial accounts"
+                                   FontSize="13"
+                                   Foreground="#6B7280"/>
+
+
+                        <!-- ACCOUNT LIST -->
+
+                        <ItemsControl ItemsSource="{Binding Accounts}">
+
+                            <ItemsControl.ItemTemplate>
+
+                                <DataTemplate x:DataType="models:Account">
+
+                                    <Border BorderBrush="#E5E7EB"
+                                            BorderThickness="0,0,0,1"
+                                            Padding="10">
+
+                                        <Grid ColumnDefinitions="*,Auto">
+
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding Name}"
+                                                       FontSize="15"
+                                                       Foreground="#111827"
+                                                       VerticalAlignment="Center"/>
+
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Balance, StringFormat='{}{0:C}'}"
+                                                       FontSize="15"
+                                                       FontWeight="Bold"
+                                                       Foreground="#111827"
+                                                       VerticalAlignment="Center"/>
+
+                                        </Grid>
+
+                                    </Border>
+
+                                </DataTemplate>
+
+                            </ItemsControl.ItemTemplate>
+
+                        </ItemsControl>
+
+                    </StackPanel>
+
+                </Border>
+
+
+                <!-- RECENT TRANSACTIONS SECTION -->
+
                 <Border Background="White"
                         Padding="25"
                         CornerRadius="10">
@@ -140,7 +234,7 @@
                                    FontWeight="Bold"
                                    Foreground="#111827"/>
 
-                        <TextBlock Text="Your transactions will appear here."
+                        <TextBlock Text="Transaction history will appear here."
                                    Foreground="#6B7280"/>
 
                         <Button Content="Add Transaction"
