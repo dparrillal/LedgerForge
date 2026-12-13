@@ -1,96 +1,57 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
 using LedgerForge.Data;
 using LedgerForge.Models;
 using LedgerForge.Services;
 
-Console.WriteLine("LEDGERFORGE REPORTING SYSTEM");
-Console.WriteLine("============================");
+Console.WriteLine("LEDGERFORGE PDF REPORTING");
+Console.WriteLine("=========================");
 
 string databasePath = Path.Combine(
     Environment.CurrentDirectory,
     "ledgerforge.db"
 );
 
-DatabaseManager database = new DatabaseManager(databasePath);
+DatabaseManager database = new(databasePath);
 
 database.InitializeDatabase();
 
-List<Account> accounts = database.GetAllAccounts();
+var accounts = database.GetAllAccounts();
 
 if (accounts.Count == 0)
 {
-    Console.WriteLine(
-        "No accounts found. Create an account first."
-    );
-
+    Console.WriteLine("No accounts available.");
     return;
 }
 
-Account selectedAccount = accounts[0];
+Account account = accounts[0];
 
-Console.WriteLine(
-    $"\nGenerating report for: {selectedAccount.Name}"
-);
+var transactions = database.GetTransactions(account.Id);
 
-List<Transaction> transactions =
-    database.GetTransactions(selectedAccount.Id);
+FinancialReportingService reporting = new();
 
-FinancialReportingService reportingService = new();
-
-DateTime startDate = DateTime.UtcNow.AddMonths(-1);
-
-DateTime endDate = DateTime.UtcNow;
-
-FinancialReport report = reportingService.GenerateReport(
+FinancialReport report = reporting.GenerateReport(
     transactions,
-    startDate,
-    endDate,
-    selectedAccount.Name
+    DateTime.UtcNow.AddMonths(-1),
+    DateTime.UtcNow,
+    account.Name
 );
 
-Console.WriteLine("\nFINANCIAL SUMMARY");
-Console.WriteLine("-----------------------------");
-
-Console.WriteLine(
-    $"Total Inflows: {report.TotalInflows:C}"
-);
-
-Console.WriteLine(
-    $"Total Outflows: {report.TotalOutflows:C}"
-);
-
-Console.WriteLine(
-    $"Net Cash Flow: {report.NetCashFlow:C}"
-);
-
-Console.WriteLine(
-    $"Transactions: {report.TransactionCount}"
-);
-
-Console.WriteLine("\nSPENDING BY CATEGORY");
-Console.WriteLine("-----------------------------");
-
-foreach (var category in report.SpendingByCategory)
-{
-    Console.WriteLine(
-        $"{category.Key}: {category.Value:C}"
-    );
-}
-
-CsvExportService csvExporter = new();
-
-string exportPath = Path.Combine(
+string exportDirectory = Path.Combine(
     Environment.CurrentDirectory,
-    "LedgerForge_Report.csv"
+    "Exports"
 );
 
-csvExporter.ExportReport(
-    report,
-    exportPath
+Directory.CreateDirectory(exportDirectory);
+
+string pdfPath = Path.Combine(
+    exportDirectory,
+    "LedgerForge_Financial_Report.pdf"
 );
 
-Console.WriteLine(
-    $"\nReport exported successfully: {exportPath}"
-);
+PdfExportService pdfExporter = new();
+
+pdfExporter.ExportReport(report, pdfPath);
+
+Console.WriteLine("PDF generated successfully!");
+Console.WriteLine(pdfPath);

@@ -18,6 +18,7 @@ public partial class MainViewModel : ViewModelBase
     private readonly FinancialAnalyticsService _analytics = new();
     private readonly FinancialReportingService _reporting = new();
     private readonly CsvExportService _csvExporter = new();
+    private readonly PdfExportService _pdfExporter = new();
 
     public ObservableCollection<Account> Accounts { get; } = new();
     public ObservableCollection<Transaction> Transactions { get; } = new();
@@ -32,7 +33,7 @@ public partial class MainViewModel : ViewModelBase
     public TransactionCategory[] TransactionCategories { get; } =
         Enum.GetValues<TransactionCategory>();
 
-    // DASHBOARD PROPERTIES
+    // DASHBOARD
 
     [ObservableProperty]
     private decimal totalBalance;
@@ -60,7 +61,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private AccountType selectedAccountType = AccountType.Checking;
 
-    // TRANSACTION FORM
+    // TRANSACTIONS
 
     [ObservableProperty]
     private Account? selectedAccount;
@@ -79,7 +80,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private string transactionDescription = string.Empty;
 
-    // REPORTING PROPERTIES
+    // REPORTING
 
     [ObservableProperty]
     private Account? selectedReportAccount;
@@ -222,20 +223,29 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnSelectedReportAccountChanged(Account? value)
     {
-        _currentReport = null;
-        ReportStatus = "Account changed. Generate a new report.";
+        InvalidateReport();
     }
 
     partial void OnReportStartDateChanged(DateTimeOffset? value)
     {
-        _currentReport = null;
-        ReportStatus = "Date range changed. Generate a new report.";
+        InvalidateReport();
     }
 
     partial void OnReportEndDateChanged(DateTimeOffset? value)
     {
+        InvalidateReport();
+    }
+
+    private void InvalidateReport()
+    {
         _currentReport = null;
-        ReportStatus = "Date range changed. Generate a new report.";
+
+        ReportInflows = 0m;
+        ReportOutflows = 0m;
+        ReportNetCashFlow = 0m;
+        ReportTransactionCount = 0;
+
+        ReportStatus = "Report settings changed. Generate a new report.";
     }
 
     // LOAD TRANSACTIONS
@@ -299,10 +309,8 @@ public partial class MainViewModel : ViewModelBase
                 return;
             }
 
-            Guid accountId = SelectedAccount.Id;
-
             _database.ProcessAndSaveTransaction(
-                accountId,
+                SelectedAccount.Id,
                 SelectedTransactionType,
                 SelectedTransactionCategory,
                 amount,
@@ -338,9 +346,11 @@ public partial class MainViewModel : ViewModelBase
                 );
             }
 
+            DateTime today = DateTime.UtcNow;
+
             DateTime startOfMonth = new DateTime(
-                DateTime.UtcNow.Year,
-                DateTime.UtcNow.Month,
+                today.Year,
+                today.Month,
                 1,
                 0, 0, 0,
                 DateTimeKind.Utc
@@ -394,7 +404,7 @@ public partial class MainViewModel : ViewModelBase
     {
         try
         {
-            _currentReport = null;
+            InvalidateReport();
 
             if (SelectedReportAccount == null)
             {
@@ -408,8 +418,8 @@ public partial class MainViewModel : ViewModelBase
                 return;
             }
 
-            DateTime startDate = ReportStartDate.Value.UtcDateTime.Date;
-            DateTime endDate = ReportEndDate.Value.UtcDateTime.Date;
+            DateTime startDate = ReportStartDate.Value.Date;
+            DateTime endDate = ReportEndDate.Value.Date;
 
             if (endDate < startDate)
             {
@@ -452,36 +462,68 @@ public partial class MainViewModel : ViewModelBase
         {
             if (_currentReport == null)
             {
-                ReportStatus =
-                    "Generate a report before exporting.";
+                ReportStatus = "Generate a report before exporting.";
                 return;
             }
 
-            string exportDirectory = Path.Combine(
-                Environment.CurrentDirectory,
-                "Exports"
-            );
-
-            Directory.CreateDirectory(exportDirectory);
-
-            string fileName =
-                $"LedgerForge_Report_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}.csv";
+            string exportDirectory = GetExportDirectory();
 
             string filePath = Path.Combine(
                 exportDirectory,
-                fileName
+                $"LedgerForge_Report_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}.csv"
             );
 
-            _csvExporter.ExportReport(
-                _currentReport,
-                filePath
-            );
+            _csvExporter.ExportReport(_currentReport, filePath);
 
-            ReportStatus = $"Report exported to: {filePath}";
+            ReportStatus = $"CSV exported successfully: {filePath}";
         }
         catch (Exception ex)
         {
-            ReportStatus = $"Export failed: {ex.Message}";
+            ReportStatus = $"CSV export failed: {ex.Message}";
         }
+    }
+
+    // EXPORT PDF
+
+    [RelayCommand]
+    private void ExportPdf()
+    {
+        try
+        {
+            if (_currentReport == null)
+            {
+                ReportStatus = "Generate a report before exporting.";
+                return;
+            }
+
+            string exportDirectory = GetExportDirectory();
+
+            string filePath = Path.Combine(
+                exportDirectory,
+                $"LedgerForge_Report_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}.pdf"
+            );
+
+            _pdfExporter.ExportReport(_currentReport, filePath);
+
+            ReportStatus = $"PDF exported successfully: {filePath}";
+        }
+        catch (Exception ex)
+        {
+            ReportStatus = $"PDF export failed: {ex.Message}";
+        }
+    }
+
+    // EXPORT DIRECTORY
+
+    private static string GetExportDirectory()
+    {
+        string directory = Path.Combine(
+            Environment.CurrentDirectory,
+            "Exports"
+        );
+
+        Directory.CreateDirectory(directory);
+
+        return directory;
     }
 }

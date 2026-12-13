@@ -95,6 +95,8 @@
                 <Grid ColumnDefinitions="*,*,*"
                       ColumnSpacing="15">
 
+                    <!-- TOTAL BALANCE -->
+
                     <Border Grid.Column="0"
                             Background="White"
                             Padding="20"
@@ -114,6 +116,8 @@
 
                     </Border>
 
+                    <!-- MONTHLY INFLOWS -->
+
                     <Border Grid.Column="1"
                             Background="White"
                             Padding="20"
@@ -132,6 +136,8 @@
                         </StackPanel>
 
                     </Border>
+
+                    <!-- MONTHLY OUTFLOWS -->
 
                     <Border Grid.Column="2"
                             Background="White"
@@ -258,7 +264,7 @@
 
                 </Border>
 
-                <!-- ACCOUNT LIST -->
+                <!-- FINANCIAL ACCOUNTS -->
 
                 <Border Background="White"
                         Padding="25"
@@ -324,7 +330,9 @@
                             <ComboBox.ItemTemplate>
 
                                 <DataTemplate x:DataType="models:Account">
+
                                     <TextBlock Text="{Binding Name}"/>
+
                                 </DataTemplate>
 
                             </ComboBox.ItemTemplate>
@@ -393,7 +401,8 @@
                                             BorderThickness="0,0,0,1"
                                             Padding="10">
 
-                                        <Grid ColumnDefinitions="*,Auto">
+                                        <Grid ColumnDefinitions="*,Auto"
+                                              ColumnSpacing="15">
 
                                             <StackPanel Grid.Column="0"
                                                         Spacing="5">
@@ -413,7 +422,8 @@
                                             <TextBlock Grid.Column="1"
                                                        Text="{Binding Amount, StringFormat='{}{0:C}'}"
                                                        FontWeight="Bold"
-                                                       Foreground="#111827"/>
+                                                       Foreground="#111827"
+                                                       VerticalAlignment="Center"/>
 
                                         </Grid>
 
@@ -445,6 +455,8 @@
                         <TextBlock Text="Generate account-specific financial reports."
                                    Foreground="#6B7280"/>
 
+                        <!-- REPORT ACCOUNT -->
+
                         <TextBlock Text="Select Account"
                                    Foreground="#374151"/>
 
@@ -455,12 +467,16 @@
                             <ComboBox.ItemTemplate>
 
                                 <DataTemplate x:DataType="models:Account">
+
                                     <TextBlock Text="{Binding Name}"/>
+
                                 </DataTemplate>
 
                             </ComboBox.ItemTemplate>
 
                         </ComboBox>
+
+                        <!-- REPORT DATES -->
 
                         <TextBlock Text="Start Date"
                                    Foreground="#374151"/>
@@ -471,6 +487,8 @@
                                    Foreground="#374151"/>
 
                         <DatePicker SelectedDate="{Binding ReportEndDate, Mode=TwoWay}"/>
+
+                        <!-- GENERATE REPORT -->
 
                         <Button Content="Generate Report"
                                 Command="{Binding GenerateReportCommand}"
@@ -483,7 +501,7 @@
                                    Foreground="#6B7280"
                                    TextWrapping="Wrap"/>
 
-                        <!-- REPORT RESULTS -->
+                        <!-- REPORT SUMMARY -->
 
                         <TextBlock Text="Report Summary"
                                    FontSize="18"
@@ -522,12 +540,24 @@
                                    FontWeight="Bold"
                                    Foreground="#111827"/>
 
-                        <Button Content="Export CSV"
-                                Command="{Binding ExportCsvCommand}"
-                                Width="140"
-                                HorizontalAlignment="Left"
-                                Background="#16A34A"
-                                Foreground="White"/>
+                        <!-- EXPORT BUTTONS -->
+
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="12">
+
+                            <Button Content="Export CSV"
+                                    Command="{Binding ExportCsvCommand}"
+                                    Width="140"
+                                    Background="#16A34A"
+                                    Foreground="White"/>
+
+                            <Button Content="Export PDF"
+                                    Command="{Binding ExportPdfCommand}"
+                                    Width="140"
+                                    Background="#DC2626"
+                                    Foreground="White"/>
+
+                        </StackPanel>
 
                     </StackPanel>
 
