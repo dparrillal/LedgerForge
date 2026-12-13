@@ -1,45 +1,96 @@
 ﻿using System;
 using LedgerForge.Models;
+using LedgerForge.Services;
 
-Console.WriteLine("LEDGERFORGE FINANCIAL ENGINE");
-Console.WriteLine("============================");
+Console.WriteLine("LEDGERFORGE TRANSACTION SYSTEM");
+Console.WriteLine("==============================");
 
-Account checking = new Account(
-    "Primary Checking",
+Account businessAccount = new Account(
+    "Business Checking",
     AccountType.Checking
 );
 
-Account savings = new Account(
-    "Emergency Savings",
-    AccountType.Savings
+TransactionService transactionService = new TransactionService();
+
+Console.WriteLine("\nProcessing transactions...");
+
+transactionService.ProcessTransaction(
+    businessAccount,
+    TransactionType.Deposit,
+    TransactionCategory.Income,
+    10000m,
+    "Client payment"
 );
 
-checking.Deposit(1500m);
+transactionService.ProcessTransaction(
+    businessAccount,
+    TransactionType.Withdrawal,
+    TransactionCategory.Rent,
+    1500m,
+    "Office rent"
+);
 
-checking.Withdraw(250m);
+transactionService.ProcessTransaction(
+    businessAccount,
+    TransactionType.Withdrawal,
+    TransactionCategory.Payroll,
+    2500m,
+    "Employee payroll"
+);
 
-savings.Deposit(3000m);
+transactionService.ProcessTransaction(
+    businessAccount,
+    TransactionType.Withdrawal,
+    TransactionCategory.Utilities,
+    450m,
+    "Monthly utilities"
+);
 
-Console.WriteLine();
-Console.WriteLine("ACCOUNT SUMMARY");
-Console.WriteLine("----------------------------");
+Console.WriteLine("\nTRANSACTION HISTORY");
+Console.WriteLine("------------------------------");
 
-Console.WriteLine(checking.GetSummary());
-Console.WriteLine(savings.GetSummary());
+foreach (Transaction transaction in
+         transactionService.GetTransactions(businessAccount.Id))
+{
+    Console.WriteLine(transaction.GetSummary());
+}
 
-Console.WriteLine();
-Console.WriteLine("Testing invalid withdrawal...");
+Console.WriteLine("\nFINANCIAL SUMMARY");
+Console.WriteLine("------------------------------");
+
+Console.WriteLine(
+    $"Account: {businessAccount.Name}"
+);
+
+Console.WriteLine(
+    $"Total Deposits: {transactionService.GetTotalDeposits(businessAccount.Id):C}"
+);
+
+Console.WriteLine(
+    $"Total Withdrawals: {transactionService.GetTotalWithdrawals(businessAccount.Id):C}"
+);
+
+Console.WriteLine(
+    $"Current Balance: {businessAccount.Balance:C}"
+);
+
+Console.WriteLine("\nTesting invalid withdrawal...");
 
 try
 {
-    checking.Withdraw(5000m);
+    transactionService.ProcessTransaction(
+        businessAccount,
+        TransactionType.Withdrawal,
+        TransactionCategory.Equipment,
+        20000m,
+        "Equipment purchase"
+    );
 }
 catch (InvalidOperationException ex)
 {
     Console.WriteLine($"Transaction rejected: {ex.Message}");
 }
 
-Console.WriteLine();
-Console.WriteLine("Final checking balance:");
-
-Console.WriteLine(checking.Balance);
+Console.WriteLine(
+    $"\nFinal Balance: {businessAccount.Balance:C}"
+);
