@@ -1,0 +1,22 @@
+# Build output
+bin/
+obj/
+
+# Visual Studio files
+.vs/
+.vscode/
+
+# User-specific files
+*.user
+
+# Local databases
+*.db
+*.db*shm
+*.db-wal
+
+# Environment variab*es
+.env
+
+# macOS files
+.DS_Store
+`*

@@ -1,0 +1,162 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LedgerForge.Views.MainWindow"
+        Title="LedgerForge"
+        Width="1000"
+        Height="700"
+        MinWidth="700"
+        MinHeight="500"
+        Background="#F3F4F6">
+
+    <Grid ColumnDefinitions="220,*">
+
+        <!-- SIDEBAR -->
+        <Border Grid.Column="0"
+                Background="#111827"
+                Padding="20">
+
+            <StackPanel Spacing="20">
+
+                <TextBlock Text="LEDGERFORGE"
+                           Foreground="White"
+                           FontSize="22"
+                           FontWeight="Bold"/>
+
+                <TextBlock Text="Dashboard"
+                           Foreground="#93C5FD"
+                           FontSize="16"/>
+
+                <TextBlock Text="Accounts"
+                           Foreground="White"
+                           FontSize="16"/>
+
+                <TextBlock Text="Transactions"
+                           Foreground="White"
+                           FontSize="16"/>
+
+                <TextBlock Text="Budgets"
+                           Foreground="White"
+                           FontSize="16"/>
+
+                <TextBlock Text="Reports"
+                           Foreground="White"
+                           FontSize="16"/>
+
+            </StackPanel>
+
+        </Border>
+
+        <!-- MAIN DASHBOARD -->
+        <ScrollViewer Grid.Column="1">
+
+            <StackPanel Margin="30"
+                        Spacing="25">
+
+                <!-- DASHBOARD HEADER -->
+                <TextBlock Text="Financial Dashboard"
+                           FontSize="30"
+                           FontWeight="Bold"
+                           Foreground="#111827"/>
+
+                <TextBlock Text="Welcome to your financial command center."
+                           FontSize="15"
+                           Foreground="#6B7280"/>
+
+                <!-- FINANCIAL SUMMARY -->
+                <Grid ColumnDefinitions="*,*,*"
+                      ColumnSpacing="15">
+
+                    <!-- TOTAL BALANCE -->
+                    <Border Grid.Column="0"
+                            Background="White"
+                            Padding="20"
+                            CornerRadius="10">
+
+                        <StackPanel Spacing="10">
+
+                            <TextBlock Text="Total Balance"
+                                       Foreground="#6B7280"/>
+
+                            <TextBlock Text="$12,450.00"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="#111827"/>
+
+                        </StackPanel>
+
+                    </Border>
+
+                    <!-- MONTHLY INCOME -->
+                    <Border Grid.Column="1"
+                            Background="White"
+                            Padding="20"
+                            CornerRadius="10">
+
+                        <StackPanel Spacing="10">
+
+                            <TextBlock Text="Monthly Income"
+                                       Foreground="#6B7280"/>
+
+                            <TextBlock Text="$4,500.00"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="#16A34A"/>
+
+                        </StackPanel>
+
+                    </Border>
+
+                    <!-- MONTHLY EXPENSES -->
+                    <Border Grid.Column="2"
+                            Background="White"
+                            Padding="20"
+                            CornerRadius="10">
+
+                        <StackPanel Spacing="10">
+
+                            <TextBlock Text="Monthly Expenses"
+                                       Foreground="#6B7280"/>
+
+                            <TextBlock Text="$2,150.00"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="#DC2626"/>
+
+                        </StackPanel>
+
+                    </Border>
+
+                </Grid>
+
+                <!-- RECENT TRANSACTIONS -->
+                <Border Background="White"
+                        Padding="25"
+                        CornerRadius="10">
+
+                    <StackPanel Spacing="15">
+
+                        <TextBlock Text="Recent Transactions"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#111827"/>
+
+                        <TextBlock Text="Your transactions will appear here."
+                                   Foreground="#6B7280"/>
+
+                        <Button Content="Add Transaction"
+                                Width="160"
+                                HorizontalAlignment="Left"
+                                Background="#2563EB"
+                                Foreground="White"/>
+
+                    </StackPanel>
+
+                </Border>
+
+            </StackPanel>
+
+        </ScrollViewer>
+
+    </Grid>
+
+</Window>
