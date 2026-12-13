@@ -5,10 +5,10 @@
         x:Class="LedgerForge.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="LedgerForge"
-        Width="1150"
-        Height="800"
-        MinWidth="850"
-        MinHeight="600"
+        Width="1200"
+        Height="850"
+        MinWidth="900"
+        MinHeight="650"
         Background="#F3F4F6">
 
     <Grid ColumnDefinitions="220,*">
@@ -39,7 +39,7 @@
                            Foreground="White"
                            FontSize="16"/>
 
-                <TextBlock Text="Budgets"
+                <TextBlock Text="Analytics"
                            Foreground="White"
                            FontSize="16"/>
 
@@ -65,24 +65,32 @@
                            FontWeight="Bold"
                            Foreground="#111827"/>
 
-                <TextBlock Text="Manage accounts and financial transactions."
+                <TextBlock Text="Financial accounts, transactions and analytics."
                            Foreground="#6B7280"
                            FontSize="15"/>
 
                 <!-- REFRESH -->
 
-                <Button Content="Refresh Accounts"
-                        Command="{Binding LoadAccountsCommand}"
-                        Width="160"
-                        HorizontalAlignment="Left"
-                        Background="#2563EB"
-                        Foreground="White"/>
+                <StackPanel Orientation="Horizontal"
+                            Spacing="10">
+
+                    <Button Content="Refresh Accounts"
+                            Command="{Binding LoadAccountsCommand}"
+                            Background="#2563EB"
+                            Foreground="White"/>
+
+                    <Button Content="Refresh Analytics"
+                            Command="{Binding RefreshAnalyticsCommand}"
+                            Background="#111827"
+                            Foreground="White"/>
+
+                </StackPanel>
 
                 <TextBlock Text="{Binding StatusMessage}"
                            Foreground="#6B7280"
                            TextWrapping="Wrap"/>
 
-                <!-- SUMMARY CARDS -->
+                <!-- FINANCIAL SUMMARY -->
 
                 <Grid ColumnDefinitions="*,*,*"
                       ColumnSpacing="15">
@@ -113,11 +121,11 @@
 
                         <StackPanel Spacing="10">
 
-                            <TextBlock Text="Monthly Income"
+                            <TextBlock Text="Monthly Inflows"
                                        Foreground="#6B7280"/>
 
-                            <TextBlock Text="Coming Soon"
-                                       FontSize="20"
+                            <TextBlock Text="{Binding MonthlyIncome, StringFormat='{}{0:C}'}"
+                                       FontSize="24"
                                        FontWeight="Bold"
                                        Foreground="#16A34A"/>
 
@@ -132,11 +140,11 @@
 
                         <StackPanel Spacing="10">
 
-                            <TextBlock Text="Monthly Expenses"
+                            <TextBlock Text="Monthly Outflows"
                                        Foreground="#6B7280"/>
 
-                            <TextBlock Text="Coming Soon"
-                                       FontSize="20"
+                            <TextBlock Text="{Binding MonthlyExpenses, StringFormat='{}{0:C}'}"
+                                       FontSize="24"
                                        FontWeight="Bold"
                                        Foreground="#DC2626"/>
 
@@ -145,6 +153,73 @@
                     </Border>
 
                 </Grid>
+
+                <!-- CASH FLOW SUMMARY -->
+
+                <Border Background="White"
+                        Padding="25"
+                        CornerRadius="10">
+
+                    <StackPanel Spacing="15">
+
+                        <TextBlock Text="Monthly Financial Analysis"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#111827"/>
+
+                        <TextBlock Text="Net Cash Flow"
+                                   Foreground="#6B7280"/>
+
+                        <TextBlock Text="{Binding NetCashFlow, StringFormat='{}{0:C}'}"
+                                   FontSize="28"
+                                   FontWeight="Bold"
+                                   Foreground="#2563EB"/>
+
+                        <TextBlock Text="Transactions Analyzed"
+                                   Foreground="#6B7280"/>
+
+                        <TextBlock Text="{Binding TransactionCount}"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#111827"/>
+
+                    </StackPanel>
+
+                </Border>
+
+                <!-- CATEGORY ANALYSIS -->
+
+                <Border Background="White"
+                        Padding="25"
+                        CornerRadius="10">
+
+                    <StackPanel Spacing="15">
+
+                        <TextBlock Text="Spending by Category"
+                                   FontSize="20"
+                                   FontWeight="Bold"
+                                   Foreground="#111827"/>
+
+                        <ItemsControl ItemsSource="{Binding CategorySummaries}">
+
+                            <ItemsControl.ItemTemplate>
+
+                                <DataTemplate x:DataType="x:String">
+
+                                    <TextBlock Text="{Binding}"
+                                               FontSize="15"
+                                               Foreground="#374151"
+                                               Margin="0,5"/>
+
+                                </DataTemplate>
+
+                            </ItemsControl.ItemTemplate>
+
+                        </ItemsControl>
+
+                    </StackPanel>
+
+                </Border>
 
                 <!-- CREATE ACCOUNT -->
 
@@ -203,24 +278,19 @@
 
                                 <DataTemplate x:DataType="models:Account">
 
-                                    <Border BorderBrush="#E5E7EB"
-                                            BorderThickness="0,0,0,1"
-                                            Padding="10">
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          Margin="0,8">
 
-                                        <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Name}"
+                                                   Foreground="#111827"/>
 
-                                            <TextBlock Grid.Column="0"
-                                                       Text="{Binding Name}"
-                                                       Foreground="#111827"/>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Balance, StringFormat='{}{0:C}'}"
+                                                   FontWeight="Bold"
+                                                   Foreground="#111827"/>
 
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{Binding Balance, StringFormat='{}{0:C}'}"
-                                                       FontWeight="Bold"
-                                                       Foreground="#111827"/>
-
-                                        </Grid>
-
-                                    </Border>
+                                    </Grid>
 
                                 </DataTemplate>
 
@@ -315,9 +385,6 @@
                                    FontSize="20"
                                    FontWeight="Bold"
                                    Foreground="#111827"/>
-
-                        <TextBlock Text="History for the selected account"
-                                   Foreground="#6B7280"/>
 
                         <ItemsControl ItemsSource="{Binding Transactions}">
 

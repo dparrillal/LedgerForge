@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
@@ -7,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LedgerForge.Data;
 using LedgerForge.Models;
+using LedgerForge.Services;
 
 namespace LedgerForge.ViewModels;
 
@@ -14,13 +16,15 @@ public partial class MainViewModel : ViewModelBase
 {
     private readonly DatabaseManager _database;
 
-    // ACCOUNT COLLECTION
+    private readonly FinancialAnalyticsService _analytics = new();
+
+    // COLLECTIONS
 
     public ObservableCollection<Account> Accounts { get; } = new();
 
-    // TRANSACTION COLLECTION
-
     public ObservableCollection<Transaction> Transactions { get; } = new();
+
+    public ObservableCollection<string> CategorySummaries { get; } = new();
 
     // DROPDOWN OPTIONS
 
@@ -33,10 +37,22 @@ public partial class MainViewModel : ViewModelBase
     public TransactionCategory[] TransactionCategories { get; } =
         Enum.GetValues<TransactionCategory>();
 
-    // DASHBOARD DATA
+    // DASHBOARD PROPERTIES
 
     [ObservableProperty]
     private decimal totalBalance;
+
+    [ObservableProperty]
+    private decimal monthlyIncome;
+
+    [ObservableProperty]
+    private decimal monthlyExpenses;
+
+    [ObservableProperty]
+    private decimal netCashFlow;
+
+    [ObservableProperty]
+    private int transactionCount;
 
     [ObservableProperty]
     private string statusMessage = "Ready";
@@ -93,7 +109,7 @@ public partial class MainViewModel : ViewModelBase
         {
             Guid? selectedId = SelectedAccount?.Id;
 
-            var savedAccounts = _database.GetAllAccounts();
+            List<Account> savedAccounts = _database.GetAllAccounts();
 
             Accounts.Clear();
 
@@ -109,6 +125,8 @@ public partial class MainViewModel : ViewModelBase
             ) ?? Accounts.FirstOrDefault();
 
             LoadTransactions();
+
+            RefreshAnalytics();
 
             StatusMessage =
                 $"Loaded {Accounts.Count} account(s).";
@@ -158,14 +176,15 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    // UPDATE HISTORY WHEN ACCOUNT SELECTION CHANGES
+    // ACCOUNT SELECTION CHANGED
 
     partial void OnSelectedAccountChanged(Account? value)
     {
         LoadTransactions();
+        RefreshAnalytics();
     }
 
-    // LOAD TRANSACTION HISTORY
+    // LOAD TRANSACTIONS
 
     [RelayCommand]
     private void LoadTransactions()
@@ -258,6 +277,77 @@ public partial class MainViewModel : ViewModelBase
         {
             StatusMessage =
                 $"Transaction failed: {ex.Message}";
+        }
+    }
+
+    // REFRESH FINANCIAL ANALYTICS
+
+    [RelayCommand]
+    private void RefreshAnalytics()
+    {
+        try
+        {
+            List<Transaction> allTransactions = new();
+
+            foreach (Account account in Accounts)
+            {
+                allTransactions.AddRange(
+                    _database.GetTransactions(account.Id)
+                );
+            }
+
+            DateTime today = DateTime.UtcNow;
+
+            DateTime startOfMonth = new DateTime(
+                today.Year,
+                today.Month,
+                1,
+                0,
+                0,
+                0,
+                DateTimeKind.Utc
+            );
+
+            DateTime endOfMonth = startOfMonth.AddMonths(1);
+
+            List<Transaction> monthlyTransactions =
+                allTransactions
+                    .Where(t =>
+                        t.CreatedAt >= startOfMonth &&
+                        t.CreatedAt < endOfMonth)
+                    .ToList();
+
+            MonthlyIncome =
+                _analytics.CalculateIncome(monthlyTransactions);
+
+            MonthlyExpenses =
+                _analytics.CalculateExpenses(monthlyTransactions);
+
+            NetCashFlow =
+                _analytics.CalculateNetCashFlow(monthlyTransactions);
+
+            TransactionCount =
+                _analytics.CountTransactions(monthlyTransactions);
+
+            CategorySummaries.Clear();
+
+            var spending =
+                _analytics.CalculateSpendingByCategory(
+                    monthlyTransactions
+                );
+
+            foreach (var category in spending
+                .OrderByDescending(item => item.Value))
+            {
+                CategorySummaries.Add(
+                    $"{category.Key}: {category.Value:C}"
+                );
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusMessage =
+                $"Unable to calculate analytics: {ex.Message}";
         }
     }
 }
