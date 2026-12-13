@@ -35,4 +35,9 @@
         <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     </ItemGroup>
 
+        <ItemGroup>
+    <Compile Remove="LedgerForge.ConsoleDemo/**/*.cs" />
+    <Compile Remove="LedgerForge.Tests/**/*.cs" />
+</ItemGroup>
+
 </Project>
