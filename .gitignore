@@ -2,21 +2,24 @@
 bin/
 obj/
 
-# Visual Studio files
+# IDE files
 .vs/
 .vscode/
-
-# User-specific files
 *.user
 
 # Local databases
 *.db
-*.db*shm
+*.db-shm
 *.db-wal
 
-# Environment variab*es
-.env
+# Exported financial reports
+LedgerForge_Report.csv
+Reports/
+Exports/
 
-# macOS files
+# Environment variables
+.env
+.env.*
+
+# macOS
 .DS_Store
-`*

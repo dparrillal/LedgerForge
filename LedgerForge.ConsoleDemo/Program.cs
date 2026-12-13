@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using LedgerForge.Data;
 using LedgerForge.Models;
+using LedgerForge.Services;
 
-Console.WriteLine("LEDGERFORGE PERSISTENT TRANSACTION SYSTEM");
-Console.WriteLine("=========================================");
+Console.WriteLine("LEDGERFORGE REPORTING SYSTEM");
+Console.WriteLine("============================");
 
 string databasePath = Path.Combine(
     Environment.CurrentDirectory,
@@ -17,68 +19,78 @@ database.InitializeDatabase();
 
 List<Account> accounts = database.GetAllAccounts();
 
-Account account;
-
 if (accounts.Count == 0)
 {
-    account = new Account(
-        "Business Checking",
-        AccountType.Checking
+    Console.WriteLine(
+        "No accounts found. Create an account first."
     );
 
-    database.SaveAccount(account);
-
-    Console.WriteLine("New account created.");
-}
-else
-{
-    account = accounts[0];
-
-    Console.WriteLine("Existing account loaded.");
+    return;
 }
 
-Console.WriteLine($"\nAccount: {account.Name}");
-Console.WriteLine($"Starting Balance: {account.Balance:C}");
+Account selectedAccount = accounts[0];
 
-Console.WriteLine("\nProcessing transactions...");
-
-database.ProcessAndSaveTransaction(
-    account.Id,
-    TransactionType.Deposit,
-    TransactionCategory.Income,
-    10000m,
-    "Client payment"
+Console.WriteLine(
+    $"\nGenerating report for: {selectedAccount.Name}"
 );
 
-database.ProcessAndSaveTransaction(
-    account.Id,
-    TransactionType.Withdrawal,
-    TransactionCategory.Rent,
-    1500m,
-    "Office rent"
+List<Transaction> transactions =
+    database.GetTransactions(selectedAccount.Id);
+
+FinancialReportingService reportingService = new();
+
+DateTime startDate = DateTime.UtcNow.AddMonths(-1);
+
+DateTime endDate = DateTime.UtcNow;
+
+FinancialReport report = reportingService.GenerateReport(
+    transactions,
+    startDate,
+    endDate,
+    selectedAccount.Name
 );
 
-database.ProcessAndSaveTransaction(
-    account.Id,
-    TransactionType.Withdrawal,
-    TransactionCategory.Payroll,
-    2500m,
-    "Employee payroll"
+Console.WriteLine("\nFINANCIAL SUMMARY");
+Console.WriteLine("-----------------------------");
+
+Console.WriteLine(
+    $"Total Inflows: {report.TotalInflows:C}"
 );
 
-Console.WriteLine("\nSaved transaction history:");
+Console.WriteLine(
+    $"Total Outflows: {report.TotalOutflows:C}"
+);
 
-foreach (Transaction transaction in
-         database.GetTransactions(account.Id))
-{
-    Console.WriteLine(transaction.GetSummary());
-}
+Console.WriteLine(
+    $"Net Cash Flow: {report.NetCashFlow:C}"
+);
 
-Account? updatedAccount = database.GetAccount(account.Id);
+Console.WriteLine(
+    $"Transactions: {report.TransactionCount}"
+);
 
-if (updatedAccount != null)
+Console.WriteLine("\nSPENDING BY CATEGORY");
+Console.WriteLine("-----------------------------");
+
+foreach (var category in report.SpendingByCategory)
 {
     Console.WriteLine(
-        $"\nUpdated Balance: {updatedAccount.Balance:C}"
+        $"{category.Key}: {category.Value:C}"
     );
 }
+
+CsvExportService csvExporter = new();
+
+string exportPath = Path.Combine(
+    Environment.CurrentDirectory,
+    "LedgerForge_Report.csv"
+);
+
+csvExporter.ExportReport(
+    report,
+    exportPath
+);
+
+Console.WriteLine(
+    $"\nReport exported successfully: {exportPath}"
+);
