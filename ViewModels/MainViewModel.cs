@@ -15,18 +15,13 @@ namespace LedgerForge.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly DatabaseManager _database;
-
     private readonly FinancialAnalyticsService _analytics = new();
-
-    // COLLECTIONS
+    private readonly FinancialReportingService _reporting = new();
+    private readonly CsvExportService _csvExporter = new();
 
     public ObservableCollection<Account> Accounts { get; } = new();
-
     public ObservableCollection<Transaction> Transactions { get; } = new();
-
     public ObservableCollection<string> CategorySummaries { get; } = new();
-
-    // DROPDOWN OPTIONS
 
     public AccountType[] AccountTypes { get; } =
         Enum.GetValues<AccountType>();
@@ -84,6 +79,42 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private string transactionDescription = string.Empty;
 
+    // REPORTING PROPERTIES
+
+    [ObservableProperty]
+    private Account? selectedReportAccount;
+
+    [ObservableProperty]
+    private DateTimeOffset? reportStartDate =
+        new DateTimeOffset(
+            DateTime.UtcNow.Date.AddMonths(-1),
+            TimeSpan.Zero
+        );
+
+    [ObservableProperty]
+    private DateTimeOffset? reportEndDate =
+        new DateTimeOffset(
+            DateTime.UtcNow.Date,
+            TimeSpan.Zero
+        );
+
+    [ObservableProperty]
+    private decimal reportInflows;
+
+    [ObservableProperty]
+    private decimal reportOutflows;
+
+    [ObservableProperty]
+    private decimal reportNetCashFlow;
+
+    [ObservableProperty]
+    private int reportTransactionCount;
+
+    [ObservableProperty]
+    private string reportStatus = "No report generated.";
+
+    private FinancialReport? _currentReport;
+
     // CONSTRUCTOR
 
     public MainViewModel()
@@ -94,7 +125,6 @@ public partial class MainViewModel : ViewModelBase
         );
 
         _database = new DatabaseManager(databasePath);
-
         _database.InitializeDatabase();
 
         LoadAccounts();
@@ -108,6 +138,7 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             Guid? selectedId = SelectedAccount?.Id;
+            Guid? reportAccountId = SelectedReportAccount?.Id;
 
             List<Account> savedAccounts = _database.GetAllAccounts();
 
@@ -124,9 +155,15 @@ public partial class MainViewModel : ViewModelBase
                 a => a.Id == selectedId
             ) ?? Accounts.FirstOrDefault();
 
-            LoadTransactions();
+            SelectedReportAccount = Accounts.FirstOrDefault(
+                a => a.Id == reportAccountId
+            ) ?? Accounts.FirstOrDefault();
 
+            LoadTransactions();
             RefreshAnalytics();
+
+            _currentReport = null;
+            ReportStatus = "Generate a report to view updated results.";
 
             StatusMessage =
                 $"Loaded {Accounts.Count} account(s).";
@@ -176,12 +213,29 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    // ACCOUNT SELECTION CHANGED
+    // ACCOUNT SELECTION
 
     partial void OnSelectedAccountChanged(Account? value)
     {
         LoadTransactions();
-        RefreshAnalytics();
+    }
+
+    partial void OnSelectedReportAccountChanged(Account? value)
+    {
+        _currentReport = null;
+        ReportStatus = "Account changed. Generate a new report.";
+    }
+
+    partial void OnReportStartDateChanged(DateTimeOffset? value)
+    {
+        _currentReport = null;
+        ReportStatus = "Date range changed. Generate a new report.";
+    }
+
+    partial void OnReportEndDateChanged(DateTimeOffset? value)
+    {
+        _currentReport = null;
+        ReportStatus = "Date range changed. Generate a new report.";
     }
 
     // LOAD TRANSACTIONS
@@ -194,9 +248,7 @@ public partial class MainViewModel : ViewModelBase
             Transactions.Clear();
 
             if (SelectedAccount == null)
-            {
                 return;
-            }
 
             foreach (Transaction transaction in
                      _database.GetTransactions(SelectedAccount.Id))
@@ -234,31 +286,23 @@ public partial class MainViewModel : ViewModelBase
                 return;
             }
 
-            if (amount <= 0)
+            if (amount <= 0 || decimal.Round(amount, 2) != amount)
             {
                 StatusMessage =
-                    "Transaction amount must be greater than zero.";
-                return;
-            }
-
-            if (decimal.Round(amount, 2) != amount)
-            {
-                StatusMessage =
-                    "Amounts cannot contain more than two decimal places.";
+                    "Enter a positive amount with no more than two decimal places.";
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(TransactionDescription))
             {
-                StatusMessage =
-                    "Please enter a transaction description.";
+                StatusMessage = "Please enter a description.";
                 return;
             }
 
-            string accountName = SelectedAccount.Name;
+            Guid accountId = SelectedAccount.Id;
 
             _database.ProcessAndSaveTransaction(
-                SelectedAccount.Id,
+                accountId,
                 SelectedTransactionType,
                 SelectedTransactionCategory,
                 amount,
@@ -270,17 +314,15 @@ public partial class MainViewModel : ViewModelBase
 
             LoadAccounts();
 
-            StatusMessage =
-                $"Transaction processed successfully for {accountName}.";
+            StatusMessage = "Transaction processed successfully.";
         }
         catch (Exception ex)
         {
-            StatusMessage =
-                $"Transaction failed: {ex.Message}";
+            StatusMessage = $"Transaction failed: {ex.Message}";
         }
     }
 
-    // REFRESH FINANCIAL ANALYTICS
+    // REFRESH ANALYTICS
 
     [RelayCommand]
     private void RefreshAnalytics()
@@ -296,15 +338,11 @@ public partial class MainViewModel : ViewModelBase
                 );
             }
 
-            DateTime today = DateTime.UtcNow;
-
             DateTime startOfMonth = new DateTime(
-                today.Year,
-                today.Month,
+                DateTime.UtcNow.Year,
+                DateTime.UtcNow.Month,
                 1,
-                0,
-                0,
-                0,
+                0, 0, 0,
                 DateTimeKind.Utc
             );
 
@@ -326,8 +364,7 @@ public partial class MainViewModel : ViewModelBase
             NetCashFlow =
                 _analytics.CalculateNetCashFlow(monthlyTransactions);
 
-            TransactionCount =
-                _analytics.CountTransactions(monthlyTransactions);
+            TransactionCount = monthlyTransactions.Count;
 
             CategorySummaries.Clear();
 
@@ -336,18 +373,115 @@ public partial class MainViewModel : ViewModelBase
                     monthlyTransactions
                 );
 
-            foreach (var category in spending
-                .OrderByDescending(item => item.Value))
+            foreach (var item in spending.OrderByDescending(x => x.Value))
             {
                 CategorySummaries.Add(
-                    $"{category.Key}: {category.Value:C}"
+                    $"{item.Key}: {item.Value:C}"
                 );
             }
         }
         catch (Exception ex)
         {
             StatusMessage =
-                $"Unable to calculate analytics: {ex.Message}";
+                $"Analytics error: {ex.Message}";
+        }
+    }
+
+    // GENERATE REPORT
+
+    [RelayCommand]
+    private void GenerateReport()
+    {
+        try
+        {
+            _currentReport = null;
+
+            if (SelectedReportAccount == null)
+            {
+                ReportStatus = "Please select an account.";
+                return;
+            }
+
+            if (ReportStartDate == null || ReportEndDate == null)
+            {
+                ReportStatus = "Please select both dates.";
+                return;
+            }
+
+            DateTime startDate = ReportStartDate.Value.UtcDateTime.Date;
+            DateTime endDate = ReportEndDate.Value.UtcDateTime.Date;
+
+            if (endDate < startDate)
+            {
+                ReportStatus =
+                    "End date cannot be before start date.";
+                return;
+            }
+
+            List<Transaction> transactions =
+                _database.GetTransactions(SelectedReportAccount.Id);
+
+            FinancialReport report = _reporting.GenerateReport(
+                transactions,
+                startDate,
+                endDate,
+                SelectedReportAccount.Name
+            );
+
+            _currentReport = report;
+
+            ReportInflows = report.TotalInflows;
+            ReportOutflows = report.TotalOutflows;
+            ReportNetCashFlow = report.NetCashFlow;
+            ReportTransactionCount = report.TransactionCount;
+
+            ReportStatus = "Report generated successfully.";
+        }
+        catch (Exception ex)
+        {
+            ReportStatus = $"Report error: {ex.Message}";
+        }
+    }
+
+    // EXPORT CSV
+
+    [RelayCommand]
+    private void ExportCsv()
+    {
+        try
+        {
+            if (_currentReport == null)
+            {
+                ReportStatus =
+                    "Generate a report before exporting.";
+                return;
+            }
+
+            string exportDirectory = Path.Combine(
+                Environment.CurrentDirectory,
+                "Exports"
+            );
+
+            Directory.CreateDirectory(exportDirectory);
+
+            string fileName =
+                $"LedgerForge_Report_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}.csv";
+
+            string filePath = Path.Combine(
+                exportDirectory,
+                fileName
+            );
+
+            _csvExporter.ExportReport(
+                _currentReport,
+                filePath
+            );
+
+            ReportStatus = $"Report exported to: {filePath}";
+        }
+        catch (Exception ex)
+        {
+            ReportStatus = $"Export failed: {ex.Message}";
         }
     }
 }
